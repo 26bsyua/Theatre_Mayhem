@@ -44,7 +44,7 @@ function baseMap(){
 }
 function rngFactory(seed){return()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296}}
 function addGeneratedObstacles(){
- const rand=rngFactory(8921+level*997),safe=[{x:800,y:820},{x:800,y:110},{x:800,y:500},{x:250,y:260},{x:480,y:180},{x:1180,y:300},{x:1390,y:670},{x:800,y:480},{x:400,y:750},{x:1200,y:550}];
+ const rand=rngFactory(8921+level*997),safe=[{x:800,y:820},{x:800,y:110},{x:800,y:500},...items.map(i=>({x:i.x,y:i.y})),...switches.map(v=>({x:v.x,y:v.y}))];
  let n=level*2,tries=0,added=0;
  while(added<n&&tries++<500){let w=38+rand()*24,h=35+rand()*25,x=65+rand()*(worldW-130-w),y=210+rand()*(worldH-280-h);
  if(safe.some(p=>Math.hypot(p.x-x-w/2,p.y-y-h/2)<105))continue;
