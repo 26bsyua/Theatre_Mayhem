@@ -30,7 +30,7 @@ small{color:#c1aebf;line-height:1.6}.hidden{display:none!important}
 <div id="hud" class="hidden"><div class="pill">🎭 <b>THEATRE MAYHEM</b><br><span id="task">Збери реквізит для вистави</span></div><div class="right"><div class="pill">Реквізит: <b id="count">0/5</b></div><div class="pill">⏱ <b id="time">90</b></div></div></div>
 <div id="hint" class="hidden">WASD / стрілки — рухатися<br>Знайди 5 речей та повернися на сцену!</div>
 <div id="touch" class="hidden"><button data-dir="up" aria-label="Вгору">▲</button><button data-dir="left" aria-label="Ліворуч">◀</button><button data-dir="down" aria-label="Вниз">▼</button><button data-dir="right" aria-label="Праворуч">▶</button></div>
-<div id="overlay"><div id="coverScreen"><img id="coverImage" src="cover.png" alt="Заставка гри Театральний переполох"><button id="start" aria-label="Почати гру">Почати гру</button></div></div>
+<div id="overlay"><div id="coverScreen"><img id="coverImage" src="cover.svg" alt="Заставка гри Театральний переполох"><button id="start" aria-label="Почати гру">Почати гру</button></div></div>
 <script>
 const canvas=document.querySelector('#game'),ctx=canvas.getContext('2d');
 let W=0,H=0,worldW=1600,worldH=1050,cam={x:0,y:0},player={x:800,y:800,r:17,speed:235},items=[],walls=[],got=0,time=90,running=false,last=0,keys={},touch={};
