@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Theatre Mayhem — Театральний переполох</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#100d17;color:#fff1dc;font-family:Arial,sans-serif}
+#game{display:block;width:100vw;height:100vh;touch-action:none}
+#hud{position:fixed;inset:0 0 auto;display:flex;justify-content:space-between;gap:12px;padding:14px 18px;pointer-events:none;background:linear-gradient(#100d17dd,transparent)}
+.pill{background:#251a2cdd;border:1px solid #886b50;border-radius:14px;padding:9px 13px;font-size:13px;box-shadow:0 5px 20px #0005}
+.pill b{color:#f3ca7c}.right{display:flex;gap:9px}
+#overlay{position:fixed;inset:0;display:grid;place-items:center;background:#100d17;padding:0;z-index:10;overflow:hidden}
+#coverScreen{position:absolute;inset:0;display:grid;place-items:center;background:#100d17}
+#coverImage{display:block;width:100%;height:100%;object-fit:contain}
+#start{position:absolute;left:50%;top:76%;transform:translate(-50%,-50%);width:min(310px,38vw);height:min(100px,13vh);margin:0;border:0;background:transparent;color:transparent;opacity:.015;cursor:pointer}
+#start:focus-visible{opacity:1;background:#251a2c;color:#fff1dc;border:2px solid #f3ca7c;outline:3px solid #fff1dc}
+.panel{width:min(520px,100%);background:linear-gradient(145deg,#38243a,#1c1624);border:1px solid #a17c57;border-radius:22px;padding:30px;box-shadow:0 25px 90px #000b;text-align:center;max-height:90vh;overflow:auto}
+#hud,#hint,#touch{z-index:2}
+h1{font:normal clamp(36px,7vw,58px) Georgia;margin:8px 0;color:#f3ca7c}p{line-height:1.55;color:#d8c8d4}
+button{border:0;border-radius:999px;padding:14px 24px;background:#f3ca7c;color:#241629;font-weight:800;font-size:15px;cursor:pointer;margin-top:10px}
+small{color:#c1aebf;line-height:1.6}.hidden{display:none!important}
+#touch{position:fixed;bottom:18px;left:18px;display:none;gap:7px;grid-template-columns:repeat(3,48px);grid-template-rows:repeat(2,48px)}
+#touch button{margin:0;padding:0;border-radius:12px;background:#35243bcc;color:#fff;border:1px solid #a17c57;font-size:20px;touch-action:none}
+#touch button:nth-child(1){grid-column:2}#touch button:nth-child(2){grid-column:1;grid-row:2}#touch button:nth-child(3){grid-column:2;grid-row:2}#touch button:nth-child(4){grid-column:3;grid-row:2}
+#hint{position:fixed;bottom:20px;right:18px;color:#e7d5c8;background:#251a2cdd;border:1px solid #70536c;border-radius:12px;padding:10px 13px;font-size:12px}
+@media(max-width:700px){#touch{display:grid}#hint{right:12px;bottom:125px;max-width:145px;font-size:11px}.pill{font-size:11px;padding:8px}}
+</style><meta name="theme-color" content="#160e19"><meta name="description" content="Знайди театральний реквізит до початку вистави у грі Theatre Mayhem."></head>
+<body>
+<canvas id="game"></canvas>
+<div id="hud" class="hidden"><div class="pill">🎭 <b>THEATRE MAYHEM</b><br><span id="task">Збери реквізит для вистави</span></div><div class="right"><div class="pill">Реквізит: <b id="count">0/5</b></div><div class="pill">⏱ <b id="time">90</b></div></div></div>
+<div id="hint" class="hidden">WASD / стрілки — рухатися<br>Знайди 5 речей та повернися на сцену!</div>
+<div id="touch" class="hidden"><button data-dir="up" aria-label="Вгору">▲</button><button data-dir="left" aria-label="Ліворуч">◀</button><button data-dir="down" aria-label="Вниз">▼</button><button data-dir="right" aria-label="Праворуч">▶</button></div>
+<div id="overlay"><div id="coverScreen"><img id="coverImage" src="cover.png" alt="Заставка гри Театральний переполох"><button id="start" aria-label="Почати гру">Почати гру</button></div></div>
+<script>
+const canvas=document.querySelector('#game'),ctx=canvas.getContext('2d');
+let W=0,H=0,worldW=1600,worldH=1050,cam={x:0,y:0},player={x:800,y:800,r:17,speed:235},items=[],walls=[],got=0,time=90,running=false,last=0,keys={},touch={};
+const names=[['🎭','Маска'],['🌹','Троянда'],['📖','Книжка'],['👑','Корона'],['🕯️','Свічник']];
+function resize(){W=canvas.width=innerWidth*devicePixelRatio;H=canvas.height=innerHeight*devicePixelRatio;canvas.style.width=innerWidth+'px';canvas.style.height=innerHeight+'px';ctx.setTransform(devicePixelRatio,0,0,devicePixelRatio,0,0);W=innerWidth;H=innerHeight}
+addEventListener('resize',resize);resize();
+function rect(x,y,w,h,type='wall'){walls.push({x,y,w,h,type})}
+function setup(){
+ walls=[];items=names.map((n,i)=>({x:[250,480,1180,1390,800][i],y:[260,180,300,670,480][i],icon:n[0],name:n[1],got:false}));
+ rect(0,0,worldW,35);rect(0,0,35,worldH);rect(worldW-35,0,35,worldH);rect(0,worldH-35,worldW,35);
+ rect(35,390,300,24);rect(335,390,24,190);rect(335,580,300,24);
+ rect(1060,150,24,260);rect(1084,150,300,24);rect(1384,150,24,190);
+ rect(1050,760,24,250);rect(1074,760,330,24);
+ rect(115,105,190,42,'table');rect(420,90,155,40,'table');rect(650,170,180,42,'table');
+ rect(1230,245,100,150,'rack');rect(135,700,170,80,'table');rect(430,850,210,50,'table');
+ rect(1220,850,140,95,'table');rect(900,620,95,125,'rack');rect(680,450,110,55,'table');
+ rect(500,55,24,110);rect(1075,55,24,110);
+ player={x:800,y:820,r:17,speed:235};got=0;time=90;items.forEach(i=>i.got=false);updateHud();
+}
+function updateHud(){document.querySelector('#count').textContent=got+'/5';document.querySelector('#time').textContent=Math.ceil(time)}
+function circleRect(x,y,r,o){let cx=Math.max(o.x,Math.min(x,o.x+o.w)),cy=Math.max(o.y,Math.min(y,o.y+o.h));return (x-cx)**2+(y-cy)**2<r*r}
+function move(dx,dy){let nx=player.x+dx,ny=player.y+dy;if(!walls.some(o=>circleRect(nx,player.y,player.r,o)))player.x=nx;if(!walls.some(o=>circleRect(player.x,ny,player.r,o)))player.y=ny}
+function drawRoom(){
+ ctx.fillStyle='#211b2b';ctx.fillRect(0,0,worldW,worldH);
+ for(let y=35;y<worldH-35;y+=58){for(let x=35;x<worldW-35;x+=90){ctx.fillStyle=((x/90+y/58)%2?'#302638':'#34283a');ctx.fillRect(x,y,88,56);ctx.strokeStyle='#49364a';ctx.strokeRect(x,y,88,56)}}
+ ctx.fillStyle='#5b2436';ctx.fillRect(525,35,550,130);ctx.fillStyle='#8c3d4b';ctx.fillRect(540,48,520,104);
+ ctx.fillStyle='#f1c879';ctx.font='bold 20px Georgia';ctx.textAlign='center';ctx.fillText('СЦЕНА',800,112);
+ ctx.strokeStyle='#d6a85e';ctx.lineWidth=5;ctx.strokeRect(525,35,550,130);
+ ctx.fillStyle='#6d344b';ctx.fillRect(710,165,180,550);ctx.fillStyle='#a66a73';ctx.fillRect(716,165,5,550);ctx.fillRect(879,165,5,550);
+ ctx.font='14px Arial';ctx.fillStyle='#b99caf';ctx.textAlign='left';ctx.fillText('ГРИМЕРКИ',65,365);ctx.fillText('СКЛАД',1120,135);ctx.fillText('ЗАКУЛІССЯ',65,635);
+ for(const o of walls){ctx.fillStyle=o.type==='table'?'#79543f':o.type==='rack'?'#6a536d':'#57445a';ctx.fillRect(o.x,o.y,o.w,o.h);ctx.strokeStyle='#a98767';ctx.lineWidth=3;ctx.strokeRect(o.x,o.y,o.w,o.h);if(o.type==='table'){ctx.fillStyle='#c49a68';ctx.fillRect(o.x+8,o.y+8,o.w-16,7)}}
+ ctx.fillStyle='#f3ca7c22';ctx.fillRect(740,45,120,105);ctx.strokeStyle='#f3ca7c';ctx.setLineDash([7,6]);ctx.strokeRect(740,45,120,105);ctx.setLineDash([]);
+}
+function draw(){
+ ctx.clearRect(0,0,W,H);cam.x=Math.max(0,Math.min(worldW-W,player.x-W/2));cam.y=Math.max(0,Math.min(worldH-H,player.y-H/2));
+ ctx.save();ctx.translate(-cam.x,-cam.y);drawRoom();
+ items.forEach(it=>{if(it.got)return;ctx.save();ctx.shadowColor='#f3ca7c';ctx.shadowBlur=20;ctx.fillStyle='#3b2a3e';ctx.beginPath();ctx.arc(it.x,it.y,23,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#f3ca7c';ctx.lineWidth=2;ctx.stroke();ctx.shadowBlur=0;ctx.font='28px Arial';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(it.icon,it.x,it.y+1);ctx.restore()});
+ ctx.fillStyle='#09070b88';ctx.beginPath();ctx.ellipse(player.x,player.y+14,16,7,0,0,Math.PI*2);ctx.fill();
+ ctx.fillStyle='#f0c77d';ctx.beginPath();ctx.arc(player.x,player.y,17,0,Math.PI*2);ctx.fill();ctx.fillStyle='#6a2c45';ctx.beginPath();ctx.arc(player.x,player.y-4,12,Math.PI,Math.PI*2);ctx.fill();ctx.fillStyle='#fff1dc';ctx.beginPath();ctx.arc(player.x-5,player.y,2,0,7);ctx.arc(player.x+5,player.y,2,0,7);ctx.fill();
+ ctx.restore();
+}
+function end(win){
+ running=false;document.querySelector('#hud').classList.add('hidden');document.querySelector('#hint').classList.add('hidden');document.querySelector('#touch').classList.add('hidden');
+ const overlay=document.querySelector('#overlay');overlay.classList.remove('hidden');
+ overlay.innerHTML='<div class="panel"><div style="font-size:60px">'+(win?'🎉':'🔔')+'</div><div style="letter-spacing:.2em;color:#e7b968;font-size:11px">THEATRE MAYHEM</div><h1>'+(win?'Прем’єра врятована!':'Дзвінок пролунав!')+'</h1><p>'+(win?'Увесь реквізит на сцені. Актори готові, завіса ось-ось відкриється. Чудова робота!':'Час вийшов, але вистава ще чекає на свого героя. Спробуй ще раз!')+'</p><button id="restart">'+(win?'Зіграти ще раз':'Спробувати знову')+'</button></div>';
+ document.querySelector('#restart').onclick=begin;
+}
+function begin(){setup();document.querySelector('#overlay').classList.add('hidden');document.querySelector('#hud').classList.remove('hidden');document.querySelector('#hint').classList.remove('hidden');if(innerWidth<=700)document.querySelector('#touch').classList.remove('hidden');running=true;last=performance.now();requestAnimationFrame(loop)}
+function loop(now){if(!running)return;let dt=Math.min((now-last)/1000,.04);last=now;time-=dt;if(time<=0){time=0;updateHud();draw();end(false);return}
+ let dx=0,dy=0;if(keys.ArrowLeft||keys.a||touch.left)dx--;if(keys.ArrowRight||keys.d||touch.right)dx++;if(keys.ArrowUp||keys.w||touch.up)dy--;if(keys.ArrowDown||keys.s||touch.down)dy++;
+ if(dx||dy){let len=Math.hypot(dx,dy);move(dx/len*player.speed*dt,dy/len*player.speed*dt)}
+ items.forEach(it=>{if(!it.got&&Math.hypot(player.x-it.x,player.y-it.y)<37){it.got=true;got++;updateHud()}});
+ if(got===5&&player.x>740&&player.x<860&&player.y>45&&player.y<150){end(true);return}
+ updateHud();draw();requestAnimationFrame(loop)}
+addEventListener('keydown',e=>{if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight',' '].includes(e.key))e.preventDefault();keys[e.key]=true});addEventListener('keyup',e=>keys[e.key]=false);
+document.querySelectorAll('#touch button').forEach(b=>{let d=b.dataset.dir;b.addEventListener('pointerdown',e=>{e.preventDefault();touch[d]=true});['pointerup','pointerleave','pointercancel'].forEach(ev=>b.addEventListener(ev,()=>touch[d]=false))});
+document.querySelector('#start').onclick=begin;setup();draw();
+</script></body></html>
