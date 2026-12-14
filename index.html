@@ -27,13 +27,13 @@ small{color:#c1aebf;line-height:1.6}.hidden{display:none!important}
 </style><meta name="theme-color" content="#160e19"><meta name="description" content="Знайди театральний реквізит до початку вистави у грі Theatre Mayhem."></head>
 <body>
 <canvas id="game"></canvas>
-<div id="hud" class="hidden"><div class="pill">🎭 <b>THEATRE MAYHEM</b><br><span id="task">Збери реквізит для вистави</span></div><div class="right"><div class="pill">Реквізит: <b id="count">0/5</b></div><div class="pill">⏱ <b id="time">90</b></div></div></div>
+<div id="hud" class="hidden"><div class="pill">🎭 <b>THEATRE MAYHEM</b><br><span id="task">Збери реквізит для вистави</span></div><div class="right"><div class="pill">Рівень: <b id="level">1/5</b></div><div class="pill">Реквізит: <b id="count">0/5</b></div><div class="pill">⏱ <b id="time">90</b></div></div></div>
 <div id="hint" class="hidden">WASD / стрілки — рухатися<br>Знайди 5 речей та повернися на сцену!</div>
 <div id="touch" class="hidden"><button data-dir="up" aria-label="Вгору">▲</button><button data-dir="left" aria-label="Ліворуч">◀</button><button data-dir="down" aria-label="Вниз">▼</button><button data-dir="right" aria-label="Праворуч">▶</button></div>
 <div id="overlay"><div id="coverScreen"><img id="coverImage" src="cover.svg" alt="Заставка гри Театральний переполох"><button id="start" aria-label="Почати гру">Почати гру</button></div></div>
 <script>
 const canvas=document.querySelector('#game'),ctx=canvas.getContext('2d');
-let W=0,H=0,worldW=1600,worldH=1050,cam={x:0,y:0},player={x:800,y:800,r:17,speed:235},items=[],walls=[],got=0,time=90,running=false,last=0,keys={},touch={};
+let W=0,H=0,worldW=1600,worldH=1050,cam={x:0,y:0},player={x:800,y:800,r:17,speed:235},items=[],walls=[],got=0,time=90,level=1,maxLevel=5,running=false,last=0,keys={},touch={};
 const names=[['🎭','Маска'],['🌹','Троянда'],['📖','Книжка'],['👑','Корона'],['🕯️','Свічник']];
 function resize(){W=canvas.width=innerWidth*devicePixelRatio;H=canvas.height=innerHeight*devicePixelRatio;canvas.style.width=innerWidth+'px';canvas.style.height=innerHeight+'px';ctx.setTransform(devicePixelRatio,0,0,devicePixelRatio,0,0);W=innerWidth;H=innerHeight}
 addEventListener('resize',resize);resize();
@@ -48,9 +48,26 @@ function setup(){
  rect(1230,245,100,150,'rack');rect(135,700,170,80,'table');rect(430,850,210,50,'table');
  rect(1220,850,140,95,'table');rect(900,620,95,125,'rack');rect(680,450,110,55,'table');
  rect(500,55,24,110);rect(1075,55,24,110);
- player={x:800,y:820,r:17,speed:235};got=0;time=90;items.forEach(i=>i.got=false);updateHud();
+ generateObstacles();
+ player={x:800,y:820,r:17,speed:235};got=0;time=Math.max(58,100-(level-1)*9);items.forEach(i=>i.got=false);updateHud();
 }
-function updateHud(){document.querySelector('#count').textContent=got+'/5';document.querySelector('#time').textContent=Math.ceil(time)}
+function generateObstacles(){
+ // Кожен рівень отримує нове розташування реквізиту-перешкод, але основна карта незмінна.
+ let seed=(Date.now()+level*7919)>>>0;
+ const rand=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296};
+ const safePoints=[...items.map(i=>({x:i.x,y:i.y})),{x:800,y:820},{x:800,y:105},{x:800,y:800}];
+ const amount=4+level*3;let placed=0,tries=0;
+ while(placed<amount&&tries<500){tries++;
+  const w=42+Math.floor(rand()*25),h=38+Math.floor(rand()*28);
+  const x=75+rand()*(worldW-150-w),y=205+rand()*(worldH-290-h);
+  if(safePoints.some(p=>Math.hypot(p.x-(x+w/2),p.y-(y+h/2))<115))continue;
+  if(walls.some(o=>x<o.x+o.w+22&&x+w>o.x-22&&y<o.y+o.h+22&&y+h>o.y-22))continue;
+  // Залишаємо відкритими центральний прохід і підхід до сцени.
+  if(x<900&&x+w>690&&y<740&&y+h>165)continue;
+  rect(x,y,w,h,rand()>.5?'generated-crate':'generated-costume');placed++;
+ }
+}
+function updateHud(){document.querySelector('#count').textContent=got+'/5';document.querySelector('#time').textContent=Math.ceil(time);document.querySelector('#level').textContent=level+'/'+maxLevel;document.querySelector('#task').textContent='Збери реквізит і повернися на сцену'}
 function circleRect(x,y,r,o){let cx=Math.max(o.x,Math.min(x,o.x+o.w)),cy=Math.max(o.y,Math.min(y,o.y+o.h));return (x-cx)**2+(y-cy)**2<r*r}
 function move(dx,dy){let nx=player.x+dx,ny=player.y+dy;if(!walls.some(o=>circleRect(nx,player.y,player.r,o)))player.x=nx;if(!walls.some(o=>circleRect(player.x,ny,player.r,o)))player.y=ny}
 function drawRoom(){
@@ -61,7 +78,11 @@ function drawRoom(){
  ctx.strokeStyle='#d6a85e';ctx.lineWidth=5;ctx.strokeRect(525,35,550,130);
  ctx.fillStyle='#6d344b';ctx.fillRect(710,165,180,550);ctx.fillStyle='#a66a73';ctx.fillRect(716,165,5,550);ctx.fillRect(879,165,5,550);
  ctx.font='14px Arial';ctx.fillStyle='#b99caf';ctx.textAlign='left';ctx.fillText('ГРИМЕРКИ',65,365);ctx.fillText('СКЛАД',1120,135);ctx.fillText('ЗАКУЛІССЯ',65,635);
- for(const o of walls){ctx.fillStyle=o.type==='table'?'#79543f':o.type==='rack'?'#6a536d':'#57445a';ctx.fillRect(o.x,o.y,o.w,o.h);ctx.strokeStyle='#a98767';ctx.lineWidth=3;ctx.strokeRect(o.x,o.y,o.w,o.h);if(o.type==='table'){ctx.fillStyle='#c49a68';ctx.fillRect(o.x+8,o.y+8,o.w-16,7)}}
+ for(const o of walls){
+  if(o.type==='generated-crate'){ctx.fillStyle='#76513d';ctx.fillRect(o.x,o.y,o.w,o.h);ctx.strokeStyle='#d1a06b';ctx.lineWidth=3;ctx.strokeRect(o.x,o.y,o.w,o.h);ctx.beginPath();ctx.moveTo(o.x+5,o.y+5);ctx.lineTo(o.x+o.w-5,o.y+o.h-5);ctx.moveTo(o.x+o.w-5,o.y+5);ctx.lineTo(o.x+5,o.y+o.h-5);ctx.stroke();}
+  else if(o.type==='generated-costume'){ctx.fillStyle='#61354f';ctx.fillRect(o.x,o.y,o.w,o.h);ctx.strokeStyle='#d58b9a';ctx.lineWidth=3;ctx.strokeRect(o.x,o.y,o.w,o.h);ctx.fillStyle='#e5b8a2';ctx.beginPath();ctx.arc(o.x+o.w/2,o.y+o.h/2,Math.min(o.w,o.h)*.22,0,Math.PI*2);ctx.fill();}
+  else {ctx.fillStyle=o.type==='table'?'#79543f':o.type==='rack'?'#6a536d':'#57445a';ctx.fillRect(o.x,o.y,o.w,o.h);ctx.strokeStyle='#a98767';ctx.lineWidth=3;ctx.strokeRect(o.x,o.y,o.w,o.h);if(o.type==='table'){ctx.fillStyle='#c49a68';ctx.fillRect(o.x+8,o.y+8,o.w-16,7)}}
+ }
  ctx.fillStyle='#f3ca7c22';ctx.fillRect(740,45,120,105);ctx.strokeStyle='#f3ca7c';ctx.setLineDash([7,6]);ctx.strokeRect(740,45,120,105);ctx.setLineDash([]);
 }
 function draw(){
@@ -75,8 +96,12 @@ function draw(){
 function end(win){
  running=false;document.querySelector('#hud').classList.add('hidden');document.querySelector('#hint').classList.add('hidden');document.querySelector('#touch').classList.add('hidden');
  const overlay=document.querySelector('#overlay');overlay.classList.remove('hidden');
- overlay.innerHTML='<div class="panel"><div style="font-size:60px">'+(win?'🎉':'🔔')+'</div><div style="letter-spacing:.2em;color:#e7b968;font-size:11px">THEATRE MAYHEM</div><h1>'+(win?'Прем’єра врятована!':'Дзвінок пролунав!')+'</h1><p>'+(win?'Увесь реквізит на сцені. Актори готові, завіса ось-ось відкриється. Чудова робота!':'Час вийшов, але вистава ще чекає на свого героя. Спробуй ще раз!')+'</p><button id="restart">'+(win?'Зіграти ще раз':'Спробувати знову')+'</button></div>';
- document.querySelector('#restart').onclick=begin;
+ const completed=win&&level===maxLevel;
+ const heading=win?(completed?'Театральний тріумф!':'Рівень пройдено!'):'Дзвінок пролунав!';
+ const message=win?(completed?'Усі п’ять рівнів пройдено! Театр врятовано, вистава відбудеться!':'Реквізит повернуто на сцену. Наступний рівень складніший: більше випадкових перешкод і менше часу!'):'Час вийшов, але вистава ще чекає на свого героя. Спробуй ще раз!';
+ const button=win?(completed?'На початок':'Наступний рівень'):'Повторити рівень';
+ overlay.innerHTML='<div class="panel"><div style="font-size:60px">'+(win?'🎉':'🔔')+'</div><div style="letter-spacing:.2em;color:#e7b968;font-size:11px">THEATRE MAYHEM · '+level+'/'+maxLevel+'</div><h1>'+heading+'</h1><p>'+message+'</p><button id="restart">'+button+'</button></div>';
+ document.querySelector('#restart').onclick=()=>{if(win){level=completed?1:level+1;}begin()};
 }
 function begin(){setup();document.querySelector('#overlay').classList.add('hidden');document.querySelector('#hud').classList.remove('hidden');document.querySelector('#hint').classList.remove('hidden');if(innerWidth<=700)document.querySelector('#touch').classList.remove('hidden');running=true;last=performance.now();requestAnimationFrame(loop)}
 function loop(now){if(!running)return;let dt=Math.min((now-last)/1000,.04);last=now;time-=dt;if(time<=0){time=0;updateHud();draw();end(false);return}
@@ -87,5 +112,5 @@ function loop(now){if(!running)return;let dt=Math.min((now-last)/1000,.04);last=
  updateHud();draw();requestAnimationFrame(loop)}
 addEventListener('keydown',e=>{if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight',' '].includes(e.key))e.preventDefault();keys[e.key]=true});addEventListener('keyup',e=>keys[e.key]=false);
 document.querySelectorAll('#touch button').forEach(b=>{let d=b.dataset.dir;b.addEventListener('pointerdown',e=>{e.preventDefault();touch[d]=true});['pointerup','pointerleave','pointercancel'].forEach(ev=>b.addEventListener(ev,()=>touch[d]=false))});
-document.querySelector('#start').onclick=begin;setup();draw();
+document.querySelector('#start').onclick=()=>{level=1;begin()};setup();draw();
 </script></body></html>
