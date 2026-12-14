@@ -25,13 +25,22 @@ const $=id=>document.getElementById(id);
 function resize(){D=devicePixelRatio||1;W=innerWidth;H=innerHeight;canvas.width=W*D;canvas.height=H*D;canvas.style.width=W+'px';canvas.style.height=H+'px';ctx.setTransform(D,0,0,D,0,0)}addEventListener('resize',resize);resize();
 function rect(x,y,w,h,type='wall'){walls.push({x,y,w,h,type})}
 function baseMap(){
- walls=[];rect(0,0,worldW,35);rect(0,0,35,worldH);rect(worldW-35,0,35,worldH);rect(0,worldH-35,worldW,35);
+ walls=[];
+ rect(0,0,worldW,35);rect(0,0,35,worldH);rect(worldW-35,0,35,worldH);rect(0,worldH-35,worldW,35);
+ // Стіни формують окремі зони театру, але залишають кілька проходів між ними.
  rect(35,390,300,24);rect(335,390,24,190);rect(335,580,300,24);
  rect(1060,150,24,260);rect(1084,150,300,24);rect(1384,150,24,190);
  rect(1050,760,24,250);rect(1074,760,330,24);
- rect(115,105,190,42,'table');rect(420,90,155,40,'table');rect(650,170,180,42,'table');
- rect(1230,245,100,150,'rack');rect(135,700,170,80,'table');rect(430,850,210,50,'table');
- rect(1220,850,140,95,'table');rect(900,620,95,125,'rack');rect(680,450,110,55,'table');rect(500,55,24,110);rect(1075,55,24,110);
+ // Гримерки, костюмерна, склад реквізиту та меблі.
+ rect(95,105,210,48,'vanity');rect(390,90,175,44,'table');rect(650,170,180,46,'vanity');
+ rect(1210,245,120,155,'rack');rect(115,700,190,88,'sofa');rect(410,850,220,54,'table');
+ rect(1210,850,155,100,'cabinet');rect(900,620,105,135,'rack');rect(675,450,120,58,'table');
+ rect(500,55,24,110);rect(1075,55,24,110);
+ // Декоративні предмети меблів, що не блокують рух.
+ rect(85,220,70,38,'chair');rect(205,220,70,38,'chair');rect(420,185,70,38,'chair');
+ rect(1160,490,150,42,'bench');rect(1180,585,90,42,'chair');rect(1350,585,90,42,'chair');
+ rect(420,700,130,46,'table');rect(580,760,90,42,'chair');rect(720,780,90,42,'chair');
+ rect(960,300,72,38,'plant');rect(1480,450,55,55,'plant');rect(80,850,55,55,'plant');
 }
 function rngFactory(seed){return()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296}}
 function addGeneratedObstacles(){
@@ -44,16 +53,33 @@ function addGeneratedObstacles(){
  rect(x,y,w,h,rand()>.5?'crate':'costume');added++;
  }
 }
-function spawnItems(list){items=list.map(([x,y,icon,label])=>({x,y,icon,label,got:false}))}
+function randomFreePosition(used=[],minDistance=105){
+ const rand=rngFactory((Date.now()>>>0)^Math.floor(Math.random()*1e9)^level*1777);
+ for(let tries=0;tries<1200;tries++){
+  const x=75+rand()*(worldW-150),y=205+rand()*(worldH-280);
+  if(Math.hypot(x-800,y-820)<155||Math.hypot(x-800,y-105)<135)continue;
+  if(walls.some(o=>circleRect(x,y,28,o)))continue;
+  if(used.some(p=>Math.hypot(x-p.x,y-p.y)<minDistance))continue;
+  return {x,y};
+ }
+ return {x:250+rand()*1000,y:250+rand()*500};
+}
+function spawnItems(list){
+ const used=[];
+ items=list.map(([x,y,icon,label])=>{
+  const p=randomFreePosition(used,145);used.push(p);
+  return {x:p.x,y:p.y,icon,label,got:false};
+ });
+}
 function setupLevel(){
  baseMap();switches=[];guards=[];hazards=[];hasKey=false;progress=0;dashCd=0;invuln=1.5;
  const starts=[
-  {time:105,task:'Збери реквізит і повернися на сцену',items:[[250,260,'🎭','Маска'],[480,180,'🌹','Троянда'],[1180,300,'📖','Сценарій'],[1390,670,'👑','Корона'],[800,480,'🕯️','Свічник']]},
-  {time:115,task:'Знайди сторінки сценарію. Стережися завідувача!',items:[[250,260,'📜','Сторінка'],[480,180,'📜','Сторінка'],[1180,300,'📜','Сторінка'],[1390,670,'📜','Сторінка']]},
-  {time:130,task:'Увімкни 3 вимикачі (E), забери ключ і дістанься сцени',items:[]},
-  {time:115,task:'Збери 4 частини костюма та не потрап під прожектори',items:[[250,260,'🎩','Капелюх'],[480,180,'🧥','Піджак'],[1180,300,'👢','Чобіт'],[1390,670,'🪶','Пір’я']]},
-  {time:125,task:'Збери 3 посилки для акторів. Уникай охорони!',items:[[250,260,'📦','Посилка'],[1180,300,'📦','Посилка'],[1390,670,'📦','Посилка']]},
-  {time:145,task:'Фінал: знайди 3 золоті реліквії та активуй 2 механізми',items:[[250,260,'🌟','Зірка'],[1180,300,'🏆','Кубок'],[1390,670,'🎭','Золота маска']]}
+  {time:105,task:'Знайди п’ять предметів для прем’єри',items:[[0,0,'🎭','Маска'],[0,0,'🌹','Троянда'],[0,0,'📖','Сценарій'],[0,0,'👑','Корона'],[0,0,'🕯️','Свічник']]},
+  {time:115,task:'Збери загублені сторінки сценарію. Охоронець патрулює зал!',items:[[0,0,'📜','Сторінка'],[0,0,'📜','Сторінка'],[0,0,'📜','Сторінка'],[0,0,'📜','Сторінка']]},
+  {time:130,task:'Увімкни три щитки, знайди ключ і повернись на сцену',items:[]},
+  {time:115,task:'Знайди частини костюма, оминай рухомі прожектори',items:[[0,0,'🎩','Капелюх'],[0,0,'🧥','Піджак'],[0,0,'👢','Чобіт'],[0,0,'🪶','Пір’я']]},
+  {time:125,task:'Достав три посилки акторам, не потрапивши до рук охорони',items:[[0,0,'📦','Посилка'],[0,0,'📦','Посилка'],[0,0,'📦','Посилка']]},
+  {time:145,task:'Фінал: зберіть реліквії, запусти механізми й урятуй прем’єру',items:[[0,0,'🌟','Зірка'],[0,0,'🏆','Кубок'],[0,0,'🎭','Золота маска']]}
  ];
  const cfg=starts[level-1];time=cfg.time;spawnItems(cfg.items);required=cfg.items.length;
  if(level===3){required=4;switches=[{x:260,y:740,on:false},{x:1280,y:520,on:false},{x:480,y:300,on:false}];}
@@ -81,12 +107,72 @@ function updateActors(dt){
  if(caught){player.x=800;player.y=820;time=Math.max(0,time-8);invuln=1.8;showToast('Обережно! Ти втратив(ла) 8 секунд.');}}
 }
 function drawRoom(){
- ctx.fillStyle='#211b2b';ctx.fillRect(0,0,worldW,worldH);
- for(let y=35;y<worldH-35;y+=58)for(let x=35;x<worldW-35;x+=90){ctx.fillStyle=((x/90+y/58)%2?'#302638':'#34283a');ctx.fillRect(x,y,88,56);ctx.strokeStyle='#49364a';ctx.strokeRect(x,y,88,56)}
- ctx.fillStyle='#5b2436';ctx.fillRect(525,35,550,130);ctx.fillStyle='#8c3d4b';ctx.fillRect(540,48,520,104);ctx.fillStyle='#f1c879';ctx.font='bold 20px Georgia';ctx.textAlign='center';ctx.fillText('СЦЕНА',800,112);ctx.strokeStyle='#d6a85e';ctx.lineWidth=5;ctx.strokeRect(525,35,550,130);
- ctx.fillStyle='#6d344b';ctx.fillRect(710,165,180,550);ctx.fillStyle='#a66a73';ctx.fillRect(716,165,5,550);ctx.fillRect(879,165,5,550);
- ctx.font='14px Arial';ctx.fillStyle='#b99caf';ctx.textAlign='left';ctx.fillText('ГРИМЕРКИ',65,365);ctx.fillText('СКЛАД',1120,135);ctx.fillText('ЗАКУЛІССЯ',65,635);
- for(const o of walls){if(o.type==='crate'||o.type==='costume'){ctx.fillStyle=o.type==='crate'?'#76513d':'#61354f';ctx.fillRect(o.x,o.y,o.w,o.h);ctx.strokeStyle=o.type==='crate'?'#d1a06b':'#d58b9a';ctx.lineWidth=3;ctx.strokeRect(o.x,o.y,o.w,o.h);if(o.type==='crate'){ctx.beginPath();ctx.moveTo(o.x+5,o.y+5);ctx.lineTo(o.x+o.w-5,o.y+o.h-5);ctx.moveTo(o.x+o.w-5,o.y+5);ctx.lineTo(o.x+5,o.y+o.h-5);ctx.stroke()}else{ctx.fillStyle='#e5b8a2';ctx.beginPath();ctx.arc(o.x+o.w/2,o.y+o.h/2,9,0,7);ctx.fill()}}else{ctx.fillStyle=o.type==='table'?'#79543f':o.type==='rack'?'#6a536d':'#57445a';ctx.fillRect(o.x,o.y,o.w,o.h);ctx.strokeStyle='#a98767';ctx.lineWidth=3;ctx.strokeRect(o.x,o.y,o.w,o.h)}}
+ const palettes=[
+  ['#211b2b','#302638','#34283a','#5b2436'],['#201b2b','#28364a','#33445a','#293e62'],
+  ['#211a27','#3a2934','#47313a','#5a2833'],['#1b2028','#293944','#344954','#31505a'],
+  ['#251b25','#3d2935','#49303d','#6b3544'],['#1e1928','#3b2d42','#49334d','#6b3d55']
+ ];
+ const pal=palettes[(level-1)%palettes.length];
+ ctx.fillStyle=pal[0];ctx.fillRect(0,0,worldW,worldH);
+ // Паркет із чергуванням дощок та тонкими швами.
+ for(let y=35;y<worldH-35;y+=58)for(let x=35;x<worldW-35;x+=90){
+  ctx.fillStyle=((Math.floor(x/90)+Math.floor(y/58))%2?pal[1]:pal[2]);ctx.fillRect(x,y,88,56);
+  ctx.strokeStyle='#b99a7a18';ctx.lineWidth=1;ctx.strokeRect(x+3,y+3,82,50);
+  ctx.beginPath();ctx.moveTo(x+8,y+48);ctx.lineTo(x+80,y+48);ctx.stroke();
+ }
+ // Килими та доріжка до сцени.
+ ctx.fillStyle='#6e293b';ctx.fillRect(690,165,220,570);ctx.fillStyle='#b8875930';ctx.fillRect(700,175,200,550);
+ ctx.strokeStyle='#d6ad6a';ctx.lineWidth=3;ctx.strokeRect(700,175,200,550);
+ for(let y=190;y<710;y+=38){ctx.fillStyle='#d6ad6a33';ctx.fillRect(708,y,184,2)}
+ // Сцена, оксамитові куліси, золота арка та світло рампи.
+ ctx.fillStyle=pal[3];ctx.fillRect(490,25,620,145);ctx.fillStyle='#8c3d4b';ctx.fillRect(510,35,580,118);
+ ctx.fillStyle='#f1c879';ctx.font='bold 24px Georgia';ctx.textAlign='center';ctx.fillText('THE GRAND THEATRE',800,83);
+ ctx.font='bold 20px Georgia';ctx.fillText('СЦЕНА',800,125);ctx.strokeStyle='#d6a85e';ctx.lineWidth=7;ctx.strokeRect(510,35,580,118);
+ for(let x=535;x<1070;x+=48){ctx.fillStyle='#f4d48b';ctx.beginPath();ctx.arc(x,158,4,0,Math.PI*2);ctx.fill()}
+ // Декоративні стіни, двері та таблички кімнат.
+ ctx.fillStyle='#4b344b';ctx.fillRect(40,285,290,92);ctx.fillStyle='#d7b77a';ctx.font='bold 13px Georgia';ctx.textAlign='left';ctx.fillText('ГРИМЕРКИ  /  DRESSING ROOMS',55,307);
+ ctx.fillStyle='#4b344b';ctx.fillRect(1110,85,270,48);ctx.fillStyle='#d7b77a';ctx.fillText('КОСТЮМЕРНА  /  WARDROBE',1120,115);
+ ctx.fillStyle='#4b344b';ctx.fillRect(40,610,250,42);ctx.fillStyle='#d7b77a';ctx.fillText('ЗАКУЛІССЯ  /  BACKSTAGE',52,638);
+ // Вікна з місячним сяйвом.
+ for(const x of [370,590,1010,1430]){ctx.fillStyle='#283e56';ctx.fillRect(x,45,78,92);ctx.strokeStyle='#c49b65';ctx.lineWidth=5;ctx.strokeRect(x,45,78,92);ctx.strokeRect(x+8,53,62,76);ctx.beginPath();ctx.moveTo(x+39,53);ctx.lineTo(x+39,129);ctx.moveTo(x+8,91);ctx.lineTo(x+70,91);ctx.stroke();ctx.fillStyle='#e5d8a055';ctx.beginPath();ctx.arc(x+55,68,9,0,7);ctx.fill()}
+ // Меблі з об'ємними тінями та деталями інтер'єру.
+ for(const o of walls){
+  if(o.type==='crate'||o.type==='costume'){
+   ctx.fillStyle='#09060b66';ctx.fillRect(o.x+5,o.y+7,o.w,o.h);
+   ctx.fillStyle=o.type==='crate'?'#76513d':'#61354f';ctx.fillRect(o.x,o.y,o.w,o.h);
+   ctx.strokeStyle=o.type==='crate'?'#d1a06b':'#d58b9a';ctx.lineWidth=3;ctx.strokeRect(o.x,o.y,o.w,o.h);
+   if(o.type==='crate'){ctx.beginPath();ctx.moveTo(o.x+5,o.y+5);ctx.lineTo(o.x+o.w-5,o.y+o.h-5);ctx.moveTo(o.x+o.w-5,o.y+5);ctx.lineTo(o.x+5,o.y+o.h-5);ctx.stroke()}
+   else{ctx.fillStyle='#e5b8a2';ctx.beginPath();ctx.arc(o.x+o.w/2,o.y+o.h/2,9,0,7);ctx.fill()}
+  }else if(['table','vanity','cabinet','sofa','rack','chair','bench','plant'].includes(o.type)){
+   ctx.fillStyle='#09060b66';ctx.fillRect(o.x+7,o.y+8,o.w,o.h);
+   const colors={table:'#79543f',vanity:'#754b49',cabinet:'#57405b',sofa:'#64354c',rack:'#6a536d',chair:'#684a3d',bench:'#78533f',plant:'#315844'};
+   ctx.fillStyle=colors[o.type]||'#79543f';ctx.fillRect(o.x,o.y,o.w,o.h);
+   ctx.strokeStyle='#c49a68';ctx.lineWidth=3;ctx.strokeRect(o.x,o.y,o.w,o.h);
+   if(o.type==='vanity'){
+    ctx.fillStyle='#d9c4b0';ctx.fillRect(o.x+o.w*.35,o.y+5,o.w*.3,5);
+    ctx.fillStyle='#8db3b8';ctx.fillRect(o.x+o.w*.39,o.y-22,o.w*.22,23);ctx.strokeStyle='#d8b778';ctx.strokeRect(o.x+o.w*.39,o.y-22,o.w*.22,23);
+    ctx.fillStyle='#e8c77c';ctx.beginPath();ctx.arc(o.x+o.w*.18,o.y+o.h*.45,5,0,7);ctx.arc(o.x+o.w*.82,o.y+o.h*.45,5,0,7);ctx.fill();
+   }else if(o.type==='table'){
+    ctx.fillStyle='#c49a68';ctx.fillRect(o.x+8,o.y+8,o.w-16,6);ctx.fillStyle='#4b2d3d';ctx.fillRect(o.x+o.w*.22,o.y+o.h*.35,o.w*.24,o.h*.32);
+    ctx.fillStyle='#d9bd86';ctx.beginPath();ctx.arc(o.x+o.w*.72,o.y+o.h*.5,7,0,7);ctx.fill();
+   }else if(o.type==='cabinet'||o.type==='rack'){
+    for(let yy=o.y+12;yy<o.y+o.h-8;yy+=32){ctx.fillStyle='#c49a68';ctx.fillRect(o.x+5,yy,o.w-10,4);ctx.fillStyle=o.type==='rack'?'#bd8c9c':'#d6c4a1';for(let xx=o.x+14;xx<o.x+o.w-10;xx+=27){ctx.fillRect(xx,yy-12,10,12)}}
+   }else if(o.type==='sofa'||o.type==='bench'){
+    ctx.fillStyle='#a65b68';ctx.fillRect(o.x+8,o.y+8,o.w-16,o.h-16);ctx.strokeStyle='#d2a26c';ctx.strokeRect(o.x+8,o.y+8,o.w-16,o.h-16);
+    for(let xx=o.x+o.w*.35;xx<o.x+o.w-15;xx+=42){ctx.beginPath();ctx.moveTo(xx,o.y+9);ctx.lineTo(xx,o.y+o.h-9);ctx.stroke()}
+   }else if(o.type==='chair'){
+    ctx.fillStyle='#b27d50';ctx.fillRect(o.x+7,o.y+5,o.w-14,o.h-10);ctx.fillStyle='#56364a';ctx.fillRect(o.x+o.w*.25,o.y+9,o.w*.5,o.h-18);
+   }else if(o.type==='plant'){
+    ctx.fillStyle='#b66b52';ctx.fillRect(o.x+o.w*.3,o.y+o.h*.65,o.w*.4,o.h*.25);ctx.strokeStyle='#72a878';ctx.lineWidth=5;
+    for(let k=0;k<5;k++){ctx.beginPath();ctx.moveTo(o.x+o.w/2,o.y+o.h*.7);ctx.lineTo(o.x+o.w/2+(k-2)*12,o.y+o.h*.15+Math.abs(k-2)*5);ctx.stroke()}
+   }
+  }else{
+   ctx.fillStyle='#57445a';ctx.fillRect(o.x,o.y,o.w,o.h);ctx.strokeStyle='#a98767';ctx.lineWidth=3;ctx.strokeRect(o.x,o.y,o.w,o.h);
+  }
+ }
+ // Світильники на стінах.
+ for(const [x,y] of [[350,250],[1080,490],[350,820],[1450,760]]){ctx.fillStyle='#f7d78a22';ctx.beginPath();ctx.arc(x,y,42,0,7);ctx.fill();ctx.fillStyle='#e9bd70';ctx.beginPath();ctx.arc(x,y,7,0,7);ctx.fill();ctx.strokeStyle='#c69a61';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(x,y+7);ctx.lineTo(x,y+19);ctx.stroke()}
+ // Позначка входу на сцену.
  ctx.fillStyle='#f3ca7c22';ctx.fillRect(740,45,120,105);ctx.strokeStyle='#f3ca7c';ctx.setLineDash([7,6]);ctx.strokeRect(740,45,120,105);ctx.setLineDash([]);
 }
 function draw(){
