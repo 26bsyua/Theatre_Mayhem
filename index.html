@@ -119,12 +119,8 @@ function drawRoom(){
   ctx.fillStyle=pal[3];ctx.fillRect(490,25,620,145);ctx.fillStyle='#8c3d4b';ctx.fillRect(510,35,580,118);
   ctx.fillStyle='#f1c879';ctx.font='bold 24px Georgia';ctx.textAlign='center';ctx.fillText('THE GRAND THEATRE',800,83);ctx.font='bold 20px Georgia';ctx.fillText(level===1?'ГОЛОВНА СЦЕНА':'ФІНАЛЬНА СЦЕНА',800,125);ctx.strokeStyle='#d6a85e';ctx.lineWidth=7;ctx.strokeRect(510,35,580,118);
   for(let x=535;x<1070;x+=48){ctx.fillStyle='#f4d48b';ctx.beginPath();ctx.arc(x,158,4,0,Math.PI*2);ctx.fill()}
- }else if(level===2){
-  ctx.fillStyle='#493044';ctx.fillRect(390,25,340,145);ctx.strokeStyle='#c49a68';ctx.lineWidth=6;ctx.strokeRect(400,35,320,118);
-  ctx.fillStyle='#f1c879';ctx.font='bold 23px Georgia';ctx.textAlign='center';ctx.fillText('BEHIND THE CURTAIN',560,83);ctx.font='bold 18px Georgia';ctx.fillText('ЗАКУЛІССЯ',560,125);
- }else if(level===3){
-  ctx.fillStyle='#253544';ctx.fillRect(490,25,620,145);ctx.strokeStyle='#c49a68';ctx.lineWidth=6;ctx.strokeRect(510,35,580,118);
-  ctx.fillStyle='#e7c27d';ctx.font='bold 25px Georgia';ctx.textAlign='center';ctx.fillText('THEATRE CONTROL ROOM',800,83);ctx.font='bold 18px Georgia';ctx.fillText('КІМНАТА КЕРУВАННЯ',800,125);
+ }else if(level===2||level===3){
+  // Без назв локацій, табличок чи пояснювального тексту на підлозі.
  }
  // Театральні інтер'єри без пояснювальних написів на підлозі та стінах.
  // Меблі з об'ємними тінями та деталями інтер'єру.
@@ -162,10 +158,17 @@ function drawRoom(){
    ctx.fillStyle='#57445a';ctx.fillRect(o.x,o.y,o.w,o.h);ctx.strokeStyle='#a98767';ctx.lineWidth=3;ctx.strokeRect(o.x,o.y,o.w,o.h);
   }
  }
- // Світильники на стінах.
- for(const [x,y] of [[350,250],[1080,490],[350,820],[1450,760]]){ctx.fillStyle='#f7d78a22';ctx.beginPath();ctx.arc(x,y,42,0,7);ctx.fill();ctx.fillStyle='#e9bd70';ctx.beginPath();ctx.arc(x,y,7,0,7);ctx.fill();ctx.strokeStyle='#c69a61';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(x,y+7);ctx.lineTo(x,y+19);ctx.stroke()}
- // Позначка входу на сцену.
- ctx.fillStyle='#f3ca7c22';ctx.fillRect(740,45,120,105);ctx.strokeStyle='#f3ca7c';ctx.setLineDash([7,6]);ctx.strokeRect(740,45,120,105);ctx.setLineDash([]);
+ // Симетричні настінні бра: рівномірні пари вздовж лівої та правої стін.
+ const lampYs=level===2?[235,545]:[250,525,800];
+ const lampX=58,rightX=worldW-58;
+ for(const y of lampYs)for(const x of [lampX,rightX]){
+  ctx.fillStyle='#f7d78a18';ctx.beginPath();ctx.arc(x,y,25,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle='#493044';ctx.fillRect(x-12,y-15,24,30);
+  ctx.strokeStyle='#c69a61';ctx.lineWidth=3;ctx.strokeRect(x-12,y-15,24,30);
+  ctx.fillStyle='#f3d28a';ctx.beginPath();ctx.arc(x,y,7,0,Math.PI*2);ctx.fill();
+  ctx.strokeStyle='#e7c17a';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(x,y+8);ctx.lineTo(x,y+14);ctx.stroke();
+ }
+ // Без пунктирних рамок чи умовних позначок на підлозі.
 }
 function drawCollectible(it){
  const x=it.x,y=it.y;ctx.save();ctx.translate(x,y);ctx.lineCap='round';ctx.lineJoin='round';
