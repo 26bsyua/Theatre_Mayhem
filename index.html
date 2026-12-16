@@ -13,34 +13,33 @@
 @media(max-width:700px){#touch{display:grid}#hint{right:10px;bottom:122px;max-width:155px;font-size:10px}.pill{font-size:10px;padding:7px 8px}#hud{padding:8px}.right{max-width:58%}#start{top:86%;min-height:56px;font-size:17px}}
 </style></head><body>
 <canvas id="game" tabindex="0" aria-label="Ігрове поле Theatre Mayhem"></canvas>
-<div id="hud" class="hidden"><div class="pill">🎭 <b>THEATRE MAYHEM</b><br><span id="task">Підготуй виставу!</span></div><div class="right"><div class="pill">Рівень <b id="level">1/6</b></div><div class="pill">Завдання <b id="progress">0/5</b></div><div class="pill">⏱ <b id="time">100</b></div><div class="pill">⚡ <b id="dash">ГОТОВО</b></div></div></div>
+<div id="hud" class="hidden"><div class="pill">🎭 <b>THEATRE MAYHEM</b><br><span id="task">Підготуй виставу!</span></div><div class="right"><div class="pill">Рівень <b id="level">1/3</b></div><div class="pill">Завдання <b id="progress">0/5</b></div><div class="pill">⏱ <b id="time">100</b></div><div class="pill">⚡ <b id="dash">ГОТОВО</b></div></div></div>
 <div id="hint" class="hidden">WASD / стрілки — рух<br>Shift — ривок<br>E — взаємодія<br>Оминай працівників театру!</div><div id="toast" class="hidden"></div>
 <div id="touch" class="hidden"><button data-dir="up">▲</button><button data-dir="left">◀</button><button data-dir="down">▼</button><button data-dir="right">▶</button></div>
 <div id="overlay"><div id="coverScreen"><img id="coverImage" src="cover.svg" alt="Theatre Mayhem"><button id="start" type="button">ПОЧАТИ ГРУ</button></div></div>
 <script>
 const canvas=document.querySelector('#game'),ctx=canvas.getContext('2d');
 let W=innerWidth,H=innerHeight,D=devicePixelRatio||1,worldW=1600,worldH=1050,cam={x:0,y:0};
-let player={x:800,y:820,r:16,speed:235},walls=[],items=[],switches=[],guards=[],hazards=[],keys={},touch={},level=1,maxLevel=6,time=100,progress=0,required=5,running=false,last=0,dashCd=0,invuln=0,toastTimer=0,hasKey=false;
+let player={x:800,y:820,r:16,speed:235},walls=[],items=[],switches=[],guards=[],hazards=[],keys={},touch={},level=1,maxLevel=3,time=100,progress=0,required=5,running=false,last=0,dashCd=0,invuln=0,toastTimer=0,hasKey=false;
 const $=id=>document.getElementById(id);
 function resize(){D=devicePixelRatio||1;W=innerWidth;H=innerHeight;canvas.width=W*D;canvas.height=H*D;canvas.style.width=W+'px';canvas.style.height=H+'px';ctx.setTransform(D,0,0,D,0,0)}addEventListener('resize',resize);resize();
 function rect(x,y,w,h,type='wall'){walls.push({x,y,w,h,type})}
 function baseMap(){
- walls=[];
- rect(0,0,worldW,35);rect(0,0,35,worldH);rect(worldW-35,0,35,worldH);rect(0,worldH-35,worldW,35);
- // Стіни формують окремі зони театру, але залишають кілька проходів між ними.
- rect(35,390,300,24);rect(335,390,24,190);rect(335,580,300,24);
- rect(1060,150,24,260);rect(1084,150,300,24);rect(1384,150,24,190);
- rect(1050,760,24,250);rect(1074,760,330,24);
- // Гримерки, костюмерна, склад реквізиту та меблі.
- rect(95,105,210,48,'vanity');rect(390,90,175,44,'table');rect(650,170,180,46,'vanity');
- rect(1210,245,120,155,'rack');rect(115,700,190,88,'sofa');rect(410,850,220,54,'table');
- rect(1210,850,155,100,'cabinet');rect(900,620,105,135,'rack');rect(675,450,120,58,'table');
- rect(500,55,24,110);rect(1075,55,24,110);
- // Декоративні предмети меблів, що не блокують рух.
- rect(85,220,70,38,'chair');rect(205,220,70,38,'chair');rect(420,185,70,38,'chair');
- rect(1160,490,150,42,'bench');rect(1180,585,90,42,'chair');rect(1350,585,90,42,'chair');
- rect(420,700,130,46,'table');rect(580,760,90,42,'chair');rect(720,780,90,42,'chair');
- rect(960,300,72,38,'plant');rect(1480,450,55,55,'plant');rect(80,850,55,55,'plant');
+ walls=[];rect(0,0,worldW,35);rect(0,0,35,worldH);rect(worldW-35,0,35,worldH);rect(0,worldH-35,worldW,35);
+ if(level===1){
+  rect(390,185,820,24);rect(390,185,24,170);rect(1186,185,24,170);
+  rect(160,410,250,35,'table');rect(1190,410,250,35,'table');rect(170,610,180,95,'sofa');rect(1250,610,180,95,'sofa');
+  rect(500,470,150,48,'crate');rect(950,470,150,48,'crate');rect(500,760,160,55,'table');rect(940,760,160,55,'table');
+  rect(260,260,90,42,'chair');rect(1250,260,90,42,'chair');rect(700,560,75,45,'plant');rect(825,560,75,45,'plant');
+ }else if(level===2){
+  rect(300,180,24,500);rect(300,180,220,24);rect(520,180,24,180);rect(720,180,24,270);rect(720,425,230,24);rect(950,250,24,200);rect(1120,180,24,500);rect(1144,180,250,24);
+  rect(390,300,190,55,'rack');rect(820,560,210,55,'rack');rect(390,690,180,75,'cabinet');rect(850,790,190,70,'sofa');
+  rect(1210,350,130,48,'table');rect(1210,570,130,48,'table');rect(600,830,100,50,'crate');rect(700,830,100,50,'crate');rect(80,260,130,50,'vanity');rect(80,700,150,60,'rack');
+ }else{
+  rect(220,220,24,560);rect(440,220,24,560);rect(660,220,24,560);rect(900,220,24,560);rect(1120,220,24,560);rect(1340,220,24,560);
+  for(let y of [220,500,780])for(let x of [220,440,660,900,1120,1340])rect(x,y,24,100,'rack');
+  rect(300,360,90,55,'crate');rect(520,640,100,65,'crate');rect(760,300,100,60,'crate');rect(980,650,100,60,'crate');rect(1200,390,90,55,'crate');rect(300,850,130,55,'cabinet');rect(1050,850,160,55,'cabinet');
+ }
 }
 function rngFactory(seed){return()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296}}
 function addGeneratedObstacles(){
@@ -74,31 +73,27 @@ function spawnItems(list){
 function setupLevel(){
  baseMap();switches=[];guards=[];hazards=[];hasKey=false;progress=0;dashCd=0;invuln=1.5;
  const starts=[
-  {time:105,task:'Знайди п’ять предметів для прем’єри',items:[[0,0,'🎭','Маска'],[0,0,'🌹','Троянда'],[0,0,'📖','Сценарій'],[0,0,'👑','Корона'],[0,0,'🕯️','Свічник']]},
-  {time:115,task:'Збери загублені сторінки сценарію. Охоронець патрулює зал!',items:[[0,0,'📜','Сторінка'],[0,0,'📜','Сторінка'],[0,0,'📜','Сторінка'],[0,0,'📜','Сторінка']]},
-  {time:130,task:'Увімкни три щитки, знайди ключ і повернись на сцену',items:[]},
-  {time:115,task:'Знайди частини костюма, оминай рухомі прожектори',items:[[0,0,'🎩','Капелюх'],[0,0,'🧥','Піджак'],[0,0,'👢','Чобіт'],[0,0,'🪶','Пір’я']]},
-  {time:125,task:'Достав три посилки акторам, не потрапивши до рук охорони',items:[[0,0,'📦','Посилка'],[0,0,'📦','Посилка'],[0,0,'📦','Посилка']]},
-  {time:145,task:'Фінал: зберіть реліквії, запусти механізми й урятуй прем’єру',items:[[0,0,'🌟','Зірка'],[0,0,'🏆','Кубок'],[0,0,'🎭','Золота маска']]}
+  {time:110,task:'Збери п’ять речей, загублених на головній сцені',items:[[0,0,'🎭','Маска'],[0,0,'🌹','Троянда'],[0,0,'📖','Сценарій'],[0,0,'👑','Корона'],[0,0,'🕯️','Свічник']]},
+  {time:125,task:'У закуліссі знайди чотири частини костюма, поки охоронець патрулює проходи',items:[[0,0,'🎩','Капелюх'],[0,0,'🧥','Піджак'],[0,0,'👢','Чобіт'],[0,0,'🪶','Пір’я']]},
+  {time:145,task:'У сховищі реквізиту активуй три механізми, знайди ключ і золоту маску',items:[]}
  ];
  const cfg=starts[level-1];time=cfg.time;spawnItems(cfg.items);required=cfg.items.length;
- if(level===3){required=4;switches=[{x:260,y:740,on:false},{x:1280,y:520,on:false},{x:480,y:300,on:false}];}
- if(level===6){required=5;switches=[{x:260,y:740,on:false},{x:1280,y:520,on:false}];}
- if(level===2||level===5){guards.push({x:720,y:300,ax:600,bx:1010,y:300,dir:1,speed:100+level*8});}
- if(level===4||level===6){for(let i=0;i<(level===4?3:4);i++)hazards.push({x:220+i*360,y:570+(i%2)*140,baseY:570+(i%2)*140,phase:i*1.8,r:24,speed:75+level*5});}
- if(level>=3){addGeneratedObstacles()}
+ if(level===3){required=5;switches=[{x:150,y:450,on:false},{x:800,y:300,on:false},{x:1450,y:450,on:false}];}
+ if(level===2){guards.push({x:720,y:300,ax:570,bx:1030,y:300,dir:1,speed:125});}
+ if(level===3){for(let i=0;i<4;i++)hazards.push({x:300+i*330,y:590+(i%2)*120,baseY:590+(i%2)*120,phase:i*1.8,r:23,speed:95});}
+ if(level===3){addGeneratedObstacles()}
  player={x:800,y:820,r:16,speed:235};updateHud();showToast('Рівень '+level+' · '+cfg.task,2300);
 }
-function updateHud(){ $('level').textContent=level+'/'+maxLevel;$('progress').textContent=progress+'/'+required;$('time').textContent=Math.ceil(time);$('task').textContent=level===3&&progress>=3?'Забери ключ і повернися на сцену':level===6&&progress>=3?'Активуй механізми та повернися на сцену':level===1?'Реквізит':level===2?'Сторінки сценарію':level===3?'Вимикачі':level===4?'Костюми':'Посилки / реліквії';$('dash').textContent=dashCd<=0?'ГОТОВО':dashCd.toFixed(1)+'с'}
+function updateHud(){ $('level').textContent=level+'/'+maxLevel;$('progress').textContent=progress+'/'+required;$('time').textContent=Math.ceil(time);$('task').textContent=level===1?'Реквізит сцени':level===2?'Костюми закулісся':progress<3?'Механізми сховища':'Ключ і золота маска';$('dash').textContent=dashCd<=0?'ГОТОВО':dashCd.toFixed(1)+'с'}
 function showToast(msg,ms=1600){$('toast').textContent=msg;$('toast').classList.remove('hidden');toastTimer=ms/1000}
 function circleRect(x,y,r,o){let cx=Math.max(o.x,Math.min(x,o.x+o.w)),cy=Math.max(o.y,Math.min(y,o.y+o.h));return (x-cx)**2+(y-cy)**2<r*r}
 function blocked(x,y){return walls.some(o=>circleRect(x,y,player.r,o))}
 function move(dx,dy){let nx=player.x+dx,ny=player.y+dy;if(!blocked(nx,player.y))player.x=nx;if(!blocked(player.x,ny))player.y=ny}
 function nearStage(){return player.x>720&&player.x<880&&player.y>35&&player.y<155}
-function interact(){let sw=switches.find(s=>!s.on&&Math.hypot(player.x-s.x,player.y-s.y)<65);if(sw){sw.on=true;progress++;showToast('⚙ Механізм активовано!');updateHud();if(level===3&&progress===3){items=[{x:800,y:500,icon:'🗝️',label:'Ключ',got:false}];required=4;showToast('З’явився ключ! Забери його.');}return}}
+function interact(){let sw=switches.find(s=>!s.on&&Math.hypot(player.x-s.x,player.y-s.y)<65);if(sw){sw.on=true;progress++;showToast('⚙ Механізм активовано!');updateHud();if(level===3&&progress===3){items=[{x:800,y:500,icon:'🗝️',label:'Ключ',got:false},{x:800,y:640,icon:'🎭',label:'Золота маска',got:false}];showToast('Відкрився тайник! Забери ключ і золоту маску.');}return}}
 function pickup(){for(const it of items){if(!it.got&&Math.hypot(player.x-it.x,player.y-it.y)<37){it.got=true;progress++;if(it.icon==='🗝️')hasKey=true;showToast('Знайдено: '+it.label);updateHud()}}}
-function objectiveDone(){if(level===3)return progress>=4&&hasKey;if(level===6)return progress>=5;return progress>=required}
-function completeCheck(){if(objectiveDone()&&nearStage()){if(level===6){end(true,true)}else end(true,false);return true}return false}
+function objectiveDone(){if(level===3)return progress>=5&&hasKey;return progress>=required}
+function completeCheck(){if(objectiveDone()&&nearStage()){if(level===3){end(true,true)}else end(true,false);return true}return false}
 function updateActors(dt){
  for(const g of guards){g.x+=g.dir*g.speed*dt;if(g.x>g.bx)g.dir=-1;if(g.x<g.ax)g.dir=1;}
  for(const h of hazards){h.phase+=dt;h.x+=Math.sin(h.phase*1.3)*h.speed*dt;h.y=h.baseY+Math.sin(h.phase*1.8)*55;}
@@ -120,21 +115,25 @@ function drawRoom(){
   ctx.strokeStyle='#b99a7a18';ctx.lineWidth=1;ctx.strokeRect(x+3,y+3,82,50);
   ctx.beginPath();ctx.moveTo(x+8,y+48);ctx.lineTo(x+80,y+48);ctx.stroke();
  }
- // Килими та доріжка до сцени.
- ctx.fillStyle='#6e293b';ctx.fillRect(690,165,220,570);ctx.fillStyle='#b8875930';ctx.fillRect(700,175,200,550);
- ctx.strokeStyle='#d6ad6a';ctx.lineWidth=3;ctx.strokeRect(700,175,200,550);
- for(let y=190;y<710;y+=38){ctx.fillStyle='#d6ad6a33';ctx.fillRect(708,y,184,2)}
- // Сцена, оксамитові куліси, золота арка та світло рампи.
- ctx.fillStyle=pal[3];ctx.fillRect(490,25,620,145);ctx.fillStyle='#8c3d4b';ctx.fillRect(510,35,580,118);
- ctx.fillStyle='#f1c879';ctx.font='bold 24px Georgia';ctx.textAlign='center';ctx.fillText('THE GRAND THEATRE',800,83);
- ctx.font='bold 20px Georgia';ctx.fillText('СЦЕНА',800,125);ctx.strokeStyle='#d6a85e';ctx.lineWidth=7;ctx.strokeRect(510,35,580,118);
- for(let x=535;x<1070;x+=48){ctx.fillStyle='#f4d48b';ctx.beginPath();ctx.arc(x,158,4,0,Math.PI*2);ctx.fill()}
- // Декоративні стіни, двері та таблички кімнат.
- ctx.fillStyle='#4b344b';ctx.fillRect(40,285,290,92);ctx.fillStyle='#d7b77a';ctx.font='bold 13px Georgia';ctx.textAlign='left';ctx.fillText('ГРИМЕРКИ  /  DRESSING ROOMS',55,307);
- ctx.fillStyle='#4b344b';ctx.fillRect(1110,85,270,48);ctx.fillStyle='#d7b77a';ctx.fillText('КОСТЮМЕРНА  /  WARDROBE',1120,115);
- ctx.fillStyle='#4b344b';ctx.fillRect(40,610,250,42);ctx.fillStyle='#d7b77a';ctx.fillText('ЗАКУЛІССЯ  /  BACKSTAGE',52,638);
- // Вікна з місячним сяйвом.
- for(const x of [370,590,1010,1430]){ctx.fillStyle='#283e56';ctx.fillRect(x,45,78,92);ctx.strokeStyle='#c49b65';ctx.lineWidth=5;ctx.strokeRect(x,45,78,92);ctx.strokeRect(x+8,53,62,76);ctx.beginPath();ctx.moveTo(x+39,53);ctx.lineTo(x+39,129);ctx.moveTo(x+8,91);ctx.lineTo(x+70,91);ctx.stroke();ctx.fillStyle='#e5d8a055';ctx.beginPath();ctx.arc(x+55,68,9,0,7);ctx.fill()}
+ // Вихідна зона оформлена по-різному для кожної локації.
+ if(level===1){
+  ctx.fillStyle='#6e293b';ctx.fillRect(690,165,220,570);ctx.fillStyle='#b8875930';ctx.fillRect(700,175,200,550);ctx.strokeStyle='#d6ad6a';ctx.lineWidth=3;ctx.strokeRect(700,175,200,550);
+  for(let y=190;y<710;y+=38){ctx.fillStyle='#d6ad6a33';ctx.fillRect(708,y,184,2)}
+  ctx.fillStyle=pal[3];ctx.fillRect(490,25,620,145);ctx.fillStyle='#8c3d4b';ctx.fillRect(510,35,580,118);
+  ctx.fillStyle='#f1c879';ctx.font='bold 24px Georgia';ctx.textAlign='center';ctx.fillText('THE GRAND THEATRE',800,83);ctx.font='bold 20px Georgia';ctx.fillText('ГОЛОВНА СЦЕНА',800,125);ctx.strokeStyle='#d6a85e';ctx.lineWidth=7;ctx.strokeRect(510,35,580,118);
+  for(let x=535;x<1070;x+=48){ctx.fillStyle='#f4d48b';ctx.beginPath();ctx.arc(x,158,4,0,Math.PI*2);ctx.fill()}
+ }else if(level===2){
+  ctx.fillStyle='#493044';ctx.fillRect(490,25,620,145);ctx.strokeStyle='#c49a68';ctx.lineWidth=6;ctx.strokeRect(510,35,580,118);
+  ctx.fillStyle='#f1c879';ctx.font='bold 25px Georgia';ctx.textAlign='center';ctx.fillText('BEHIND THE CURTAIN',800,83);ctx.font='bold 18px Georgia';ctx.fillText('ВИХІД ДО СЦЕНИ',800,125);
+  ctx.fillStyle='#7b4d62';ctx.fillRect(120,90,240,75);ctx.fillRect(1240,90,240,75);ctx.fillStyle='#e2bd83';ctx.font='bold 14px Georgia';ctx.fillText('COSTUME ROOM',240,135);ctx.fillText('DRESSING ROOM',1360,135);
+ }else{
+  ctx.fillStyle='#33263e';ctx.fillRect(490,25,620,145);ctx.strokeStyle='#d0a65e';ctx.lineWidth=7;ctx.strokeRect(510,35,580,118);
+  ctx.fillStyle='#f1c879';ctx.font='bold 25px Georgia';ctx.textAlign='center';ctx.fillText('THE PROP VAULT',800,83);ctx.font='bold 18px Georgia';ctx.fillText('ТАЄМНЕ СХОВИЩЕ',800,125);
+  ctx.fillStyle='#6b4b37';ctx.fillRect(120,90,250,75);ctx.fillRect(1230,90,250,75);ctx.fillStyle='#e2bd83';ctx.font='bold 14px Georgia';ctx.fillText('OLD SCENERY',245,135);ctx.fillText('THE ARCHIVE',1355,135);
+ }
+ // Театральні інтер'єри без вікон.
+ ctx.fillStyle='#4b344b';ctx.fillRect(40,285,250,52);ctx.fillStyle='#d7b77a';ctx.font='bold 13px Georgia';ctx.textAlign='left';ctx.fillText(level===1?'СЦЕНІЧНІ ДЕКОРАЦІЇ':level===2?'КОСТЮМЕРНА / BACKSTAGE':'СТЕЛАЖІ З РЕКВІЗИТОМ',55,316);
+ ctx.fillStyle='#4b344b';ctx.fillRect(1110,85,270,48);ctx.fillStyle='#d7b77a';ctx.fillText(level===1?'КУЛІСИ ТА ПРОЖЕКТОРИ':level===2?'ГРИМЕРКИ / DRESSING':'АРХІВ ТЕАТРУ',1120,115);
  // Меблі з об'ємними тінями та деталями інтер'єру.
  for(const o of walls){
   if(o.type==='crate'||o.type==='costume'){
@@ -184,7 +183,7 @@ function draw(){
  if(invuln>0&&Math.floor(invuln*10)%2===0)ctx.globalAlpha=.45;
  ctx.fillStyle='#09070b88';ctx.beginPath();ctx.ellipse(player.x,player.y+14,16,7,0,0,7);ctx.fill();ctx.fillStyle='#f0c77d';ctx.beginPath();ctx.arc(player.x,player.y,17,0,7);ctx.fill();ctx.fillStyle='#6a2c45';ctx.beginPath();ctx.arc(player.x,player.y-4,12,Math.PI,Math.PI*2);ctx.fill();ctx.fillStyle='#fff1dc';ctx.beginPath();ctx.arc(player.x-5,player.y,2,0,7);ctx.arc(player.x+5,player.y,2,0,7);ctx.fill();ctx.globalAlpha=1;ctx.restore();
 }
-function end(win,final=false){running=false;$('hud').classList.add('hidden');$('hint').classList.add('hidden');$('touch').classList.add('hidden');$('toast').classList.add('hidden');const overlay=$('overlay');overlay.classList.remove('hidden');let title=win?(final?'ПРЕМ’ЄРА ВІДБУЛАСЯ!':'РІВЕНЬ ПРОЙДЕНО!'):'ЗАВІСА ЗАКРИЛАСЯ';let msg=win?(final?'Ти врятував(ла) театр! Усі випробування позаду — публіка аплодує!':'Чудова робота! У наступному акті на тебе чекає нове завдання.'):'Час вийшов або завдання не виконано. Театр усе ще потребує допомоги!';overlay.innerHTML='<div class="panel"><div style="font-size:58px">'+(win?'🎉':'🎟️')+'</div><div class="eyebrow">THEATRE MAYHEM · '+level+'/'+maxLevel+'</div><h1>'+title+'</h1><p>'+msg+'</p><button class="action" id="next">'+(win?(final?'На початок':'Наступний рівень'):'Спробувати ще раз')+'</button></div>';$('next').onclick=()=>{if(win)level=final?1:level+1;begin()}}
+function end(win,final=false){running=false;$('hud').classList.add('hidden');$('hint').classList.add('hidden');$('touch').classList.add('hidden');$('toast').classList.add('hidden');const overlay=$('overlay');overlay.classList.remove('hidden');let title=win?(final?'ТЕАТР ВРЯТОВАНО!':'РІВЕНЬ ПРОЙДЕНО!'):'ЗАВІСА ЗАКРИЛАСЯ';let msg=win?(final?'Ти врятував(ла) театр! Усі випробування позаду — публіка аплодує!':'Чудова робота! У наступному акті на тебе чекає нове завдання.'):'Час вийшов або завдання не виконано. Театр усе ще потребує допомоги!';overlay.innerHTML='<div class="panel"><div style="font-size:58px">'+(win?'🎉':'🎟️')+'</div><div class="eyebrow">THEATRE MAYHEM · '+level+'/'+maxLevel+'</div><h1>'+title+'</h1><p>'+msg+'</p><button class="action" id="next">'+(win?(final?'На початок':'Наступний рівень'):'Спробувати ще раз')+'</button></div>';$('next').onclick=()=>{if(win)level=final?1:level+1;begin()}}
 function begin(){setupLevel();$('overlay').classList.add('hidden');$('hud').classList.remove('hidden');$('hint').classList.remove('hidden');if(innerWidth<=700)$('touch').classList.remove('hidden');running=true;last=performance.now();$('game').focus({preventScroll:true});requestAnimationFrame(loop)}
 function loop(now){if(!running)return;let dt=Math.min((now-last)/1000,.04);last=now;time-=dt;dashCd=Math.max(0,dashCd-dt);if(toastTimer>0){toastTimer-=dt;if(toastTimer<=0)$('toast').classList.add('hidden')}
  if(time<=0){time=0;updateHud();draw();end(false);return}
@@ -193,17 +192,9 @@ function loop(now){if(!running)return;let dt=Math.min((now-last)/1000,.04);last=
  if(dx||dy){let len=Math.hypot(dx,dy);move(dx/len*player.speed*dt,dy/len*player.speed*dt)}
  updateActors(dt);pickup();if(completeCheck())return;updateHud();draw();requestAnimationFrame(loop)}
 const keyAliases={ArrowLeft:'left',KeyA:'left',ArrowRight:'right',KeyD:'right',ArrowUp:'up',KeyW:'up',ArrowDown:'down',KeyS:'down'};
-window.addEventListener('keydown',e=>{
- const code=e.code||e.key;
- if(keyAliases[code]||['ArrowLeft','ArrowRight','ArrowUp','ArrowDown',' '].includes(e.key))e.preventDefault();
- keys[e.key]=true;keys[code]=true;
- if(keyAliases[code])keys[keyAliases[code]]=true;
- if((code==='KeyE'||e.key.toLowerCase()==='e')&&running){e.preventDefault();interact()}
-},true);
-window.addEventListener('keyup',e=>{
- const code=e.code||e.key;keys[e.key]=false;keys[code]=false;
- if(keyAliases[code])keys[keyAliases[code]]=false;
-},true);
+function setMoveKey(e,value){const code=e.code||'',key=(e.key||'').toLowerCase();const alias=keyAliases[code]||({arrowleft:'left',arrowright:'right',arrowup:'up',arrowdown:'down',a:'left',d:'right',w:'up',s:'down'}[key]);if(alias)keys[alias]=value;if(code)keys[code]=value;if(key)keys[key]=value;}
+window.addEventListener('keydown',e=>{const key=(e.key||'').toLowerCase();if(key.startsWith('arrow')||['w','a','s','d',' ','shift'].includes(key))e.preventDefault();setMoveKey(e,true);if((e.code==='KeyE'||key==='e')&&running){e.preventDefault();interact()}},true);
+window.addEventListener('keyup',e=>setMoveKey(e,false),true);
 window.addEventListener('blur',()=>{keys={};touch={}});
 document.addEventListener('visibilitychange',()=>{if(document.hidden){keys={};touch={}}});
 document.querySelectorAll('#touch button').forEach(b=>{let d=b.dataset.dir;b.addEventListener('pointerdown',e=>{e.preventDefault();touch[d]=true});['pointerup','pointerleave','pointercancel'].forEach(ev=>b.addEventListener(ev,()=>touch[d]=false))});
