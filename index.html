@@ -26,7 +26,7 @@ function resize(){D=devicePixelRatio||1;W=innerWidth;H=innerHeight;canvas.width=
 function rect(x,y,w,h,type='wall'){walls.push({x,y,w,h,type})}
 function baseMap(){
  walls=[];rect(0,0,worldW,35);rect(0,0,35,worldH);rect(worldW-35,0,35,worldH);rect(0,worldH-35,worldW,35);
- if(level===1||level===3){
+ if(level===1){
   rect(160,410,250,35,'table');rect(1190,410,250,35,'table');rect(170,610,180,95,'sofa');rect(1250,610,180,95,'sofa');
   rect(500,470,150,48,'crate');rect(950,470,150,48,'crate');rect(500,760,160,55,'table');rect(940,760,160,55,'table');
   rect(260,260,90,42,'chair');rect(1250,260,90,42,'chair');
@@ -113,7 +113,7 @@ function drawRoom(){
   ctx.beginPath();ctx.moveTo(x+8,y+48);ctx.lineTo(x+80,y+48);ctx.stroke();
  }
  // Вихідна зона оформлена по-різному для кожної локації.
- if(level===1||level===3){
+ if(level===1){
   ctx.fillStyle='#6e293b';ctx.fillRect(690,165,220,570);ctx.fillStyle='#b8875930';ctx.fillRect(700,175,200,550);ctx.strokeStyle='#d6ad6a';ctx.lineWidth=3;ctx.strokeRect(700,175,200,550);
   for(let y=190;y<710;y+=38){ctx.fillStyle='#d6ad6a33';ctx.fillRect(708,y,184,2)}
   ctx.fillStyle=pal[3];ctx.fillRect(490,25,620,145);ctx.fillStyle='#8c3d4b';ctx.fillRect(510,35,580,118);
@@ -122,6 +122,9 @@ function drawRoom(){
  }else if(level===2){
   ctx.fillStyle='#493044';ctx.fillRect(390,25,340,145);ctx.strokeStyle='#c49a68';ctx.lineWidth=6;ctx.strokeRect(400,35,320,118);
   ctx.fillStyle='#f1c879';ctx.font='bold 23px Georgia';ctx.textAlign='center';ctx.fillText('BEHIND THE CURTAIN',560,83);ctx.font='bold 18px Georgia';ctx.fillText('ЗАКУЛІССЯ',560,125);
+ }else if(level===3){
+  ctx.fillStyle='#253544';ctx.fillRect(490,25,620,145);ctx.strokeStyle='#c49a68';ctx.lineWidth=6;ctx.strokeRect(510,35,580,118);
+  ctx.fillStyle='#e7c27d';ctx.font='bold 25px Georgia';ctx.textAlign='center';ctx.fillText('THEATRE CONTROL ROOM',800,83);ctx.font='bold 18px Georgia';ctx.fillText('КІМНАТА КЕРУВАННЯ',800,125);
  }
  // Театральні інтер'єри без пояснювальних написів на підлозі та стінах.
  // Меблі з об'ємними тінями та деталями інтер'єру.
