@@ -27,13 +27,13 @@ function rect(x,y,w,h,type='wall'){walls.push({x,y,w,h,type})}
 function baseMap(){
  walls=[];rect(0,0,worldW,35);rect(0,0,35,worldH);rect(worldW-35,0,35,worldH);rect(0,worldH-35,worldW,35);
  if(level===1||level===3){
-  rect(390,185,820,24);rect(390,185,24,170);rect(1186,185,24,170);
   rect(160,410,250,35,'table');rect(1190,410,250,35,'table');rect(170,610,180,95,'sofa');rect(1250,610,180,95,'sofa');
   rect(500,470,150,48,'crate');rect(950,470,150,48,'crate');rect(500,760,160,55,'table');rect(940,760,160,55,'table');
-  rect(260,260,90,42,'chair');rect(1250,260,90,42,'chair');rect(700,560,75,45,'plant');rect(825,560,75,45,'plant');
+  rect(260,260,90,42,'chair');rect(1250,260,90,42,'chair');
+  rect(105,350,55,55,'plant');rect(1440,350,55,55,'plant');rect(540,575,55,55,'plant');rect(1005,575,55,55,'plant');rect(420,820,55,55,'plant');rect(1125,820,55,55,'plant');
  }else if(level===2){
   rect(220,180,24,400);rect(220,180,200,24);rect(420,180,24,150);rect(610,300,24,220);rect(800,300,24,190);rect(800,300,210,24);
-  rect(90,260,130,50,'vanity');rect(470,220,180,55,'rack');rect(700,530,210,55,'rack');rect(110,570,170,65,'cabinet');rect(400,600,150,60,'sofa');rect(850,570,160,50,'table');rect(850,220,150,48,'chair');
+  rect(90,260,130,50,'vanity');rect(470,220,180,55,'rack');rect(700,530,210,55,'rack');rect(110,570,170,65,'cabinet');rect(400,600,150,60,'sofa');rect(850,570,160,50,'table');rect(850,220,150,48,'chair');rect(930,690,48,48,'plant');rect(1050,250,48,48,'plant');rect(650,680,48,48,'plant');
  }
 }
 function rngFactory(seed){return()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296}}
@@ -122,11 +122,8 @@ function drawRoom(){
  }else if(level===2){
   ctx.fillStyle='#493044';ctx.fillRect(390,25,340,145);ctx.strokeStyle='#c49a68';ctx.lineWidth=6;ctx.strokeRect(400,35,320,118);
   ctx.fillStyle='#f1c879';ctx.font='bold 23px Georgia';ctx.textAlign='center';ctx.fillText('BEHIND THE CURTAIN',560,83);ctx.font='bold 18px Georgia';ctx.fillText('ЗАКУЛІССЯ',560,125);
-  ctx.fillStyle='#7b4d62';ctx.fillRect(80,90,240,75);ctx.fillRect(800,90,240,75);ctx.fillStyle='#e2bd83';ctx.font='bold 14px Georgia';ctx.fillText('COSTUME ROOM',200,135);ctx.fillText('DRESSING ROOM',920,135);
  }
- // Театральні інтер'єри без вікон.
- ctx.fillStyle='#4b344b';ctx.fillRect(40,285,250,52);ctx.fillStyle='#d7b77a';ctx.font='bold 13px Georgia';ctx.textAlign='left';ctx.fillText(level===1?'СЦЕНІЧНІ ДЕКОРАЦІЇ':level===2?'ГРИМЕРКА / BACKSTAGE':'ФІНАЛЬНА СЦЕНА',55,316);
- const signX=level===2?760:1110,signW=level===2?300:270;ctx.fillStyle='#4b344b';ctx.fillRect(signX,85,signW,48);ctx.fillStyle='#d7b77a';ctx.fillText(level===1?'КУЛІСИ ТА ПРОЖЕКТОРИ':level===2?'ДЗЕРКАЛА Й КОСТЮМИ':'КУЛІСИ ТА ПРОЖЕКТОРИ',signX+10,115);
+ // Театральні інтер'єри без пояснювальних написів на підлозі та стінах.
  // Меблі з об'ємними тінями та деталями інтер'єру.
  for(const o of walls){
   if(o.type==='crate'||o.type==='costume'){
