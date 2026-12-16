@@ -120,8 +120,8 @@ function drawRoom(){
   ctx.fillStyle='#f1c879';ctx.font='bold 24px Georgia';ctx.textAlign='center';ctx.fillText('THE GRAND THEATRE',800,83);ctx.font='bold 20px Georgia';ctx.fillText(level===1?'ГОЛОВНА СЦЕНА':'ФІНАЛЬНА СЦЕНА',800,125);ctx.strokeStyle='#d6a85e';ctx.lineWidth=7;ctx.strokeRect(510,35,580,118);
   for(let x=535;x<1070;x+=48){ctx.fillStyle='#f4d48b';ctx.beginPath();ctx.arc(x,158,4,0,Math.PI*2);ctx.fill()}
  }else if(level===2){
-  ctx.fillStyle='#493044';ctx.fillRect(490,25,620,145);ctx.strokeStyle='#c49a68';ctx.lineWidth=6;ctx.strokeRect(510,35,580,118);
-  ctx.fillStyle='#f1c879';ctx.font='bold 25px Georgia';ctx.textAlign='center';ctx.fillText('BEHIND THE CURTAIN',800,83);ctx.font='bold 18px Georgia';ctx.fillText('ВИХІД ДО СЦЕНИ',800,125);
+  ctx.fillStyle='#493044';ctx.fillRect(390,25,340,145);ctx.strokeStyle='#c49a68';ctx.lineWidth=6;ctx.strokeRect(400,35,320,118);
+  ctx.fillStyle='#f1c879';ctx.font='bold 23px Georgia';ctx.textAlign='center';ctx.fillText('BEHIND THE CURTAIN',560,83);ctx.font='bold 18px Georgia';ctx.fillText('ЗАКУЛІССЯ',560,125);
   ctx.fillStyle='#7b4d62';ctx.fillRect(80,90,240,75);ctx.fillRect(800,90,240,75);ctx.fillStyle='#e2bd83';ctx.font='bold 14px Georgia';ctx.fillText('COSTUME ROOM',200,135);ctx.fillText('DRESSING ROOM',920,135);
  }
  // Театральні інтер'єри без вікон.
